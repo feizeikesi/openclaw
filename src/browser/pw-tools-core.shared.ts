@@ -4,6 +4,13 @@ let nextUploadArmId = 0;
 let nextDialogArmId = 0;
 let nextDownloadArmId = 0;
 
+/**
+ * Tracks downloads claimed by an explicit waiter (waitForDownloadViaPlaywright /
+ * downloadViaPlaywright). The persistent auto-save handler in pw-session.ts
+ * checks this set before saving unclaimed downloads to DEFAULT_DOWNLOAD_DIR.
+ */
+export const claimedDownloads = new WeakSet<object>();
+
 export function bumpUploadArmId(): number {
   nextUploadArmId += 1;
   return nextUploadArmId;

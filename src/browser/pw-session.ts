@@ -1,3 +1,5 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import type {
   Browser,
   BrowserContext,
@@ -26,7 +28,10 @@ import {
   assertBrowserNavigationResultAllowed,
   withBrowserNavigationPolicy,
 } from "./navigation-guard.js";
+import { DEFAULT_DOWNLOAD_DIR } from "./paths.js";
 import { isExtensionRelayCdpEndpoint, withPageScopedCdpClient } from "./pw-session.page-cdp.js";
+import { claimedDownloads } from "./pw-tools-core.shared.js";
+import { sanitizeUntrustedFileName } from "./safe-filename.js";
 
 export type BrowserConsoleMessage = {
   type: string;
@@ -294,6 +299,31 @@ export function ensurePageState(page: Page): PageState {
     page.on("close", () => {
       pageStates.delete(page);
       observedPages.delete(page);
+    });
+
+    // Persistent download handler: auto-saves downloads not claimed by an explicit
+    // waiter (waitForDownloadViaPlaywright / downloadViaPlaywright) to the default
+    // downloads directory. Uses a microtask delay so explicit waiters (registered
+    // later via page.on("download")) have a chance to claim the download first.
+    page.on("download", (rawDownload: unknown) => {
+      void Promise.resolve().then(async () => {
+        if (rawDownload && typeof rawDownload === "object" && claimedDownloads.has(rawDownload)) {
+          return;
+        }
+        const dl = rawDownload as {
+          suggestedFilename?: () => string;
+          saveAs?: (p: string) => Promise<void>;
+        };
+        try {
+          const suggested = dl.suggestedFilename?.() || "download.bin";
+          const safeName = sanitizeUntrustedFileName(suggested, "download.bin");
+          const outPath = path.join(DEFAULT_DOWNLOAD_DIR, safeName);
+          await fs.mkdir(path.dirname(outPath), { recursive: true });
+          await dl.saveAs?.(outPath);
+        } catch {
+          // Best-effort; the download may have been handled elsewhere or failed.
+        }
+      });
     });
   }
 

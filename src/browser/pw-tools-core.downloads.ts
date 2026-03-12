@@ -15,6 +15,7 @@ import {
   bumpDialogArmId,
   bumpDownloadArmId,
   bumpUploadArmId,
+  claimedDownloads,
   normalizeTimeoutMs,
   requireRef,
   toAIFriendlyError,
@@ -50,6 +51,9 @@ function createPageDownloadWaiter(page: Page, timeoutMs: number) {
       }
       done = true;
       cleanup();
+      if (download && typeof download === "object") {
+        claimedDownloads.add(download);
+      }
       resolve(download);
     };
 

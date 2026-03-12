@@ -189,10 +189,15 @@ export function decorateOpenClawProfile(
   }
 }
 
-export function ensureProfileCleanExit(userDataDir: string) {
+export function ensureProfileCleanExit(userDataDir: string, downloadDir?: string) {
   const preferencesPath = path.join(userDataDir, "Default", "Preferences");
   const prefs = safeReadJson(preferencesPath) ?? {};
   setDeep(prefs, ["exit_type"], "Normal");
   setDeep(prefs, ["exited_cleanly"], true);
+  if (downloadDir) {
+    setDeep(prefs, ["download", "default_directory"], downloadDir);
+    setDeep(prefs, ["download", "prompt_for_download"], false);
+    setDeep(prefs, ["savefile", "default_directory"], downloadDir);
+  }
   safeWriteJson(preferencesPath, prefs);
 }

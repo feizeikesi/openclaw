@@ -476,8 +476,26 @@ export async function ensureChromeExtensionRelayServer(opts: {
             userAgent: "OpenClaw-Extension-Relay",
             jsVersion: "V8",
           };
-        case "Browser.setDownloadBehavior":
-          return {};
+        case "Browser.setDownloadBehavior": {
+          // Best-effort forward to Chrome so download events propagate back
+          // through the relay. Falls back to no-op if the extension cannot
+          // handle browser-level commands (Chrome preferences provide the
+          // download directory fallback).
+          try {
+            const id = nextExtensionId++;
+            return await sendToExtension({
+              id,
+              method: "forwardCDPCommand",
+              params: {
+                method: cmd.method,
+                sessionId: cmd.sessionId,
+                params: cmd.params,
+              },
+            });
+          } catch {
+            return {};
+          }
+        }
         case "Target.setAutoAttach":
         case "Target.setDiscoverTargets":
           return {};

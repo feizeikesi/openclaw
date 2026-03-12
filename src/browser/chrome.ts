@@ -33,6 +33,7 @@ import {
   DEFAULT_OPENCLAW_BROWSER_COLOR,
   DEFAULT_OPENCLAW_BROWSER_PROFILE_NAME,
 } from "./constants.js";
+import { DEFAULT_DOWNLOAD_DIR } from "./paths.js";
 
 const log = createSubsystemLogger("browser").child("chrome");
 
@@ -351,7 +352,7 @@ export async function launchOpenClawChrome(
   }
 
   try {
-    ensureProfileCleanExit(userDataDir);
+    ensureProfileCleanExit(userDataDir, DEFAULT_DOWNLOAD_DIR);
   } catch (err) {
     log.warn(`openclaw browser clean-exit prefs failed: ${String(err)}`);
   }
